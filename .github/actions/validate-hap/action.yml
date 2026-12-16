@@ -168,3 +168,10 @@ runs:
       unzip -tq "$hap"
       python3 tools/validate_hap.py "$hap" --core third_party/qemu/build/libqemu_full.so --identity-report third_party/qemu/build/ohaudio-hap-evidence.json
     shell: bash
+  - name: Upload unsigned TCI test HAP
+    uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+    with:
+      name: aetherium-unsigned-tci-${{ github.sha }}
+      path: entry/build/default/outputs/default/entry-default-unsigned.hap
+      if-no-files-found: error
+      retention-days: 7
