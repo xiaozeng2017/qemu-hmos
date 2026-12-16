@@ -163,8 +163,7 @@ export class WindowsIsoDownloader {
       title: 'Windows 11 ARM64 ISO',
       description: 'Aetherium 正在从微软官方下载安装镜像',
       enableMetered: true,
-      enableRoaming: false,
-      overwrite: true
+      enableRoaming: false
     }
     const task = await request.downloadFile(context, config)
     await new Promise<void>((resolve, reject) => {
