@@ -72,7 +72,6 @@ export class WindowsIsoDownloader {
   }
 
   private static newSessionId(): string {
-    const hex = '0123456789abcdef'
     let uuid = ''
     for (let i = 0; i < 36; i++) {
       if (i === 8 || i === 13 || i === 18 || i === 23) {
@@ -80,7 +79,8 @@ export class WindowsIsoDownloader {
       } else if (i === 14) {
         uuid += '4'
       } else {
-        uuid += hex[Math.floor(Math.random() * 16)]
+        const code = Math.floor(Math.random() * 16)
+        uuid += String.fromCharCode(code < 10 ? 48 + code : 87 + code)
       }
     }
     return uuid
@@ -162,7 +162,6 @@ export class WindowsIsoDownloader {
       filePath: ISO_PATH,
       title: 'Windows 11 ARM64 ISO',
       description: 'Aetherium 正在从微软官方下载安装镜像',
-      network: request.NETWORK_MOBILE | request.NETWORK_WIFI,
       enableMetered: true,
       enableRoaming: false,
       overwrite: true
