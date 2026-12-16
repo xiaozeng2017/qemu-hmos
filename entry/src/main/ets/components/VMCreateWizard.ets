@@ -8,6 +8,8 @@
 
 import filePicker from '@ohos.file.picker'
 import hilog from '@ohos.hilog'
+import common from '@ohos.app.ability.common'
+import { WindowsIsoDownloader, WindowsIsoProgress } from '../utils/WindowsIsoDownloader'
 
 // 向导步骤定义
 type WizardMode = 'normal' | 'advanced'
@@ -109,6 +111,9 @@ export struct VMCreateWizard {
   @State diskSizeGB: number = 64
   @State noDisk: boolean = false
   @State isoPath: string = ''
+  @State isoDownloading: boolean = false
+  @State isoDownloadProgress: number = 0
+  @State isoDownloadText: string = ''
   @State importedDiskPath: string = ''
   @State vmName: string = ''
   
@@ -696,6 +701,34 @@ export struct VMCreateWizard {
             .onClick(() => this.selectISO())
         }.width('100%').padding(12).backgroundColor($r('app.color.card_background')).borderRadius(12)
       }.width('100%').margin({ bottom: 20 }).alignItems(HorizontalAlign.Start)
+
+      if (this.selectedOS === 'Windows') {
+        Column() {
+          Row() {
+            Column() {
+              Text('Windows 11 ARM64 官方镜像')
+                .fontSize(13).fontColor($r('app.color.text_primary'))
+              Text(this.isoDownloadText || '进入此页后自动从微软获取并下载，无需手动找链接')
+                .fontSize(11).fontColor($r('app.color.text_secondary')).margin({ top: 4 })
+            }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+            Button(this.isoDownloading ? '下载中' : (this.isoPath ? '重新下载' : '下载'))
+              .type(ButtonType.Capsule).height(32)
+              .enabled(!this.isoDownloading)
+              .backgroundColor($r('app.color.accent_fill'))
+              .fontColor($r('app.color.on_accent_text'))
+              .margin({ left: 12 })
+              .onClick(() => this.startWindowsIsoDownload())
+          }.width('100%')
+          if (this.isoDownloading) {
+            Progress({ value: this.isoDownloadProgress, total: 100, type: ProgressType.Linear })
+              .width('100%').margin({ top: 12 })
+            Text(`${this.isoDownloadProgress}%`)
+              .fontSize(11).fontColor($r('app.color.text_secondary')).margin({ top: 4 })
+          }
+        }
+        .width('100%').padding(12).backgroundColor($r('app.color.card_background')).borderRadius(12)
+        .margin({ bottom: 12 }).alignItems(HorizontalAlign.Start)
+      }
       
       // 提示
       Row() {
@@ -846,6 +879,9 @@ export struct VMCreateWizard {
     const currentIndex = this.getStepIndex()
     if (currentIndex < steps.length - 1) {
       this.currentStep = steps[currentIndex + 1] as WizardStep
+      if (this.currentStep === 'image' && this.selectedOS === 'Windows' && !this.isoPath && !this.isoDownloading) {
+        this.startWindowsIsoDownload()
+      }
     }
   }
   
@@ -877,6 +913,32 @@ export struct VMCreateWizard {
     this.onComplete(result)
   }
   
+  private async startWindowsIsoDownload(): Promise<void> {
+    if (this.isoDownloading) return
+    this.isoDownloading = true
+    this.isoDownloadProgress = 0
+    this.isoDownloadText = '正在准备微软官方下载…'
+    try {
+      const context = getContext(this) as common.UIAbilityContext
+      this.isoPath = await WindowsIsoDownloader.download(context, (progress: WindowsIsoProgress) => {
+        this.isoDownloadText = progress.totalBytes > 0
+          ? `${progress.stage}（${(progress.receivedBytes / 1073741824).toFixed(2)} / ${(progress.totalBytes / 1073741824).toFixed(2)} GB）`
+          : progress.stage
+        this.isoDownloadProgress = progress.totalBytes > 0
+          ? Math.min(100, Math.floor(progress.receivedBytes * 100 / progress.totalBytes))
+          : 0
+      })
+      this.isoDownloadProgress = 100
+      this.isoDownloadText = '下载完成，已自动选择此 ISO'
+    } catch (e) {
+      const message = (e as Error).message
+      this.isoDownloadText = `自动下载失败：${message}。可点击“下载”重试，或手动选择 ISO`
+      hilog.error(0x0000, 'VMCreateWizard', 'Windows ISO 下载失败: %{public}s', message)
+    } finally {
+      this.isoDownloading = false
+    }
+  }
+
   private async selectISO(): Promise<void> {
     try {
       const docPicker = new filePicker.DocumentViewPicker()

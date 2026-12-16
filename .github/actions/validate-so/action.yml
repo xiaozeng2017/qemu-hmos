@@ -6,6 +6,14 @@ runs:
   - name: Prepare reproducible HAP source inputs
     shell: bash
     run: python3 tools/prepare_hap_sources.py
+  - name: Apply HarmonyOS built-in TPM backend
+    shell: bash
+    run: |
+      set -euo pipefail
+      git -C third_party/qemu apply --ignore-space-change \
+        "$GITHUB_WORKSPACE/patches/qemu/0001-ohos-builtin-minimal-tpm2.patch"
+      git -C third_party/qemu diff --check
+      grep -F 'hmos_builtin' third_party/qemu/backends/tpm/tpm_emulator.c
   - name: Apply required OHAudio backend
     shell: bash
     run: |
@@ -173,12 +181,13 @@ runs:
         --cross-prefix=aarch64-unknown-linux-ohos- \
         --cc="$CC" \
         --host-cc="/usr/bin/cc" \
-        --extra-cflags="-target aarch64-unknown-linux-ohos --sysroot=$SYSROOT -Wno-error=typedef-redefinition -Wno-error=macro-redefined" \
+        --extra-cflags="-target aarch64-unknown-linux-ohos --sysroot=$SYSROOT -D__OHOS__=1 -Wno-error=typedef-redefinition -Wno-error=macro-redefined" \
         --extra-ldflags="-target aarch64-unknown-linux-ohos --sysroot=$SYSROOT" \
         --audio-drv-list=aether-soundkit-hmos \
         --enable-tcg \
         -Dtcg_interpreter=true \
         --enable-vnc \
+        --enable-tpm \
         --enable-slirp \
         --enable-curl \
         --disable-kvm \
@@ -306,6 +315,7 @@ runs:
       PY
       python3 ../../../tools/verify_ohaudio_build.py libqemu_full.so --output ohaudio-build-evidence.json
       test -f libqemu_full.so
+      strings libqemu_full.so | grep -F '[TPM_HMOS] built-in minimal TPM2 enabled'
       file libqemu_full.so
       readelf -h libqemu_full.so | grep 'Type:[[:space:]]*DYN'
       if readelf -d libqemu_full.so | grep -q TEXTREL; then
