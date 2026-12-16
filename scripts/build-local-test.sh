@@ -75,6 +75,7 @@ echo "Configuring QEMU for local testing..."
 ../configure \
   --target-list=aarch64-softmmu \
   --enable-tcg \
+  -Dtcg_interpreter=true \
   --disable-kvm \
   --disable-xen \
   --disable-werror \

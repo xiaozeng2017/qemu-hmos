@@ -71,6 +71,7 @@ echo "Configuring QEMU..."
   -Ddefault_library=static \
   -Dtools=disabled \
   --enable-tcg \
+  -Dtcg_interpreter=true \
   --enable-fdt=internal \
   --disable-kvm \
   --disable-xen \

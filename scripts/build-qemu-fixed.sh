@@ -128,6 +128,7 @@ export cross_prefix=""
   -Ddefault_library=static \
   -Dtools=disabled \
   --enable-tcg \
+  -Dtcg_interpreter=true \
   --enable-vnc \
   --enable-vnc-jpeg \
   --enable-vnc-png \

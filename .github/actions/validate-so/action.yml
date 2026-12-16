@@ -177,6 +177,7 @@ runs:
         --extra-ldflags="-target aarch64-unknown-linux-ohos --sysroot=$SYSROOT" \
         --audio-drv-list=aether-soundkit-hmos \
         --enable-tcg \
+        -Dtcg_interpreter=true \
         --enable-vnc \
         --enable-slirp \
         --enable-curl \

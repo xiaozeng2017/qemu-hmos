@@ -125,6 +125,7 @@ echo "=== Running Configure ==="
   -Ddefault_library=static \
   -Dtools=disabled \
   --enable-tcg \
+  -Dtcg_interpreter=true \
   --disable-kvm \
   --disable-xen \
   --disable-werror \
