@@ -24,6 +24,7 @@ import { VMCreateWizard, WizardResult } from '../components/VMCreateWizard'
 import deviceInfo from '@ohos.deviceInfo'
 import { vncSettings } from '../managers/VNCSettings'
 import { MicrophoneManager } from '../managers/MicrophoneManager'
+import { WindowsIsoDownloader, type WindowsIsoProgress } from '../utils/WindowsIsoDownloader'
 import ThemeManager from '../common/ThemeManager'
 
 // ========== 类型定义 ==========
@@ -1240,6 +1241,29 @@ struct Index {
         this.keymapsAvailable = false
       }
       
+      // Windows 首次安装若未挂 ISO（包括升级前已经创建好的旧 VM），自动从微软官方下载 ARM64 镜像
+      const isWindowsVM = vm.osType === 'Windows' || vm.config.osType === 'Windows' ||
+        vm.name.toLowerCase().includes('win')
+      if (bootMode !== 'debug' && !vm.config.isoPath && isWindowsVM) {
+        try {
+          promptAction.showToast({ message: '正在从微软官方下载 Windows 11 ARM64 镜像…', duration: 3500 })
+          vm.config.isoPath = await WindowsIsoDownloader.download(ctx, (p: WindowsIsoProgress): void => {
+            if (p.totalBytes > 0) {
+              const percent = Math.min(100, Math.floor(p.receivedBytes * 100 / p.totalBytes))
+              hilog.info(0x0000, 'INDEX', 'Windows ISO 下载进度: %{public}d%% (%{public}s)', percent, p.stage)
+            }
+          })
+          await this.saveAllVMs()
+          promptAction.showToast({ message: 'Windows 11 ISO 下载完成，开始启动', duration: 2500 })
+        } catch (e) {
+          hilog.error(0x0000, 'INDEX', '自动下载 Windows ISO 失败: %{public}s', (e as Error).message)
+          this.errorMessage = '自动下载 Windows ISO 失败: ' + (e as Error).message
+          promptAction.showToast({ message: 'ISO 下载失败: ' + (e as Error).message, duration: 4000 })
+          vm.status = 'failed'
+          return
+        }
+      }
+
       // 如果选择了 ISO，将其拷贝到应用沙箱的 isos 目录，避免外部路径不可读
       let isoPath = vm.config.isoPath
       if (isoPath) {
@@ -1248,8 +1272,8 @@ struct Index {
           const safeName = vm.name.replace(/[^\w.-]/g, '_')
           const targetIsoDir = StoragePaths.ISOS_DIR
           const targetIso = `${targetIsoDir}/${safeName}.iso`
-          // 如果源路径不同且目标不存在，则复制
-          if (isoPath !== targetIso) {
+          // 如果源路径不同且目标不存在，则复制；已在沙箱 isos 目录中的文件直接复用
+          if (isoPath !== targetIso && !isoPath.startsWith(targetIsoDir + '/')) {
             try { await fs.access(targetIso) } catch (_) {
               await fs.copyFile(isoPath, targetIso)
             }

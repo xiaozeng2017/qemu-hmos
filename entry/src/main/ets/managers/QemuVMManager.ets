@@ -381,6 +381,11 @@ export class QemuVMManager {
    */
   async startVM(vmConfig: VMConfig): Promise<VMStartResult> {
     try {
+      // HarmonyOS 手机本身只有 8 GB 左右内存，宿主机还要保留系统与图形栈；
+      // 允许向导里选 6 GB+，但真正启动时统一压到 4 GB，避免刚修好 TPM 又因 OOM 闪退。
+      if (deviceInfo.deviceType === 'phone' && (vmConfig.memoryMB ?? vmConfig.memory ?? 0) > 4096) {
+        vmConfig.memoryMB = 4096
+      }
       // Worker 不可用时直接调用 NAPI
       if (!this.workerAvailable) {
         const native = await this.ensureNative()

@@ -107,7 +107,7 @@ export struct VMCreateWizard {
   @State selectedNetwork: string = 'virtio-net'
   @State selectedAudio: string = 'none'
   @State selectedOS: string = 'Windows'
-  @State memoryMB: number = 6144
+  @State memoryMB: number = 4096
   @State diskSizeGB: number = 64
   @State noDisk: boolean = false
   @State isoPath: string = ''
